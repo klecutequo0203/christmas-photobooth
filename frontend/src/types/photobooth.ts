@@ -1,3 +1,5 @@
+import type { IgFilterId } from '../engine/igFilters';
+
 export type AppMode = 'camera' | 'upload';
 export type AppStep = 'home' | 'frame' | 'capture' | 'customize' | 'print' | 'result';
 
@@ -97,6 +99,8 @@ export interface DecorationHistoryState {
 export interface CustomizeState {
   paletteId: PaletteId;
   photoPreset: PhotoPresetId;
+  igFilter: IgFilterId;
+  igFilterStrength: number; // 0..100
   frameStyle: FrameStyleId;
   colorDensity: number; // 0..100
   exposure: number; // -50..50
@@ -129,6 +133,8 @@ export interface SavedPrint {
 export const DEFAULT_CUSTOMIZE: CustomizeState = {
   paletteId: 'winter-blue',
   photoPreset: 'cyanotype',
+  igFilter: 'none',
+  igFilterStrength: 100,
   frameStyle: 'cyanotype',
   colorDensity: 90,
   exposure: 4,

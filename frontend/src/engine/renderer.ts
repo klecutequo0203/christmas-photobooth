@@ -14,6 +14,7 @@ import {
   resolveFrameBackground,
   resolveOverlayInk,
 } from './palettes';
+import { applyIgFilterPixels } from './igFilters';
 import { drawFrostOverlay, drawStampEdgeDetail, traceFrameBorderPath } from './stampMask';
 import {
   Y2K_SPARKLE_STAR_URLS,
@@ -157,6 +158,8 @@ function getToneMappedSlotCanvas(
     targetW,
     targetH,
     customize.photoPreset,
+    customize.igFilter,
+    customize.igFilterStrength,
     customize.paletteId,
     customize.colorDensity,
     customize.exposure,
@@ -195,7 +198,28 @@ function getToneMappedSlotCanvas(
     customize.exposure,
     customize.contrast
   );
+  if (customize.igFilter && customize.igFilter !== 'none' && customize.igFilterStrength > 0) {
+    applyIgFilterPixels(working, customize.igFilter, customize.igFilterStrength);
+  }
   ctx.putImageData(new ImageData(working, targetW, targetH), 0, 0);
+
+  // Soft beauty bloom for Instagram Paris filter
+  if (customize.igFilter === 'paris' && customize.igFilterStrength > 10) {
+    const pAmt = Math.min(1, customize.igFilterStrength / 100);
+    const small = document.createElement('canvas');
+    small.width = Math.max(16, Math.round(targetW * 0.18));
+    small.height = Math.max(16, Math.round(targetH * 0.18));
+    const sctx = small.getContext('2d');
+    if (sctx) {
+      sctx.drawImage(out, 0, 0, small.width, small.height);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = pAmt * 0.24;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(small, 0, 0, targetW, targetH);
+      ctx.restore();
+    }
+  }
 
   // Real dreamy Orton soft-focus bloom using a fast downscaled canvas pass
   if (customize.glow > 8) {

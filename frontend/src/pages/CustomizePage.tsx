@@ -212,6 +212,7 @@ export const CustomizePage: React.FC<CustomizePageProps> = ({
           <CustomizePanel
             customize={customize}
             stickers={stickerCatalog}
+            previewPhotoUrl={photos[0]?.dataUrl}
             canUndo={canUndo}
             onChange={onChangeCustomize}
             onLetItSnow={handleLetItSnow}

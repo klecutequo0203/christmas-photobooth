@@ -17,6 +17,8 @@ import {
   applyCameraFxToPixels,
   buildLiveVideoFilter,
 } from '../cameraFx';
+import { IG_FILTERS, applyIgFilterPixels } from '../igFilters';
+import { FACE_AR_FILTERS, extractFacePose } from '../faceArRenderer';
 import { FALLBACK_FRAMES } from '../../api/fallbackCatalog';
 
 describe('palettes, LUT & 8 film presets', () => {
@@ -168,16 +170,31 @@ describe('Y2K pure-white sparkle stars', () => {
 });
 
 describe('cameraFx optics & color science', () => {
-  it('exposes all 4 camera profiles with HUD badges', () => {
-    expect(CAMERA_FX_PROFILES.map((p) => p.id)).toEqual([
+  it('exposes all 10 camera & Instagram Story profiles with swatches and badges', () => {
+    const ids = CAMERA_FX_PROFILES.map((p) => p.id);
+    expect(ids).toEqual([
       'canon-slr',
+      'ig-paris',
+      'ig-oslo',
+      'ig-rio',
+      'ig-la',
+      'ig-tokyo',
+      'ig-vintage',
       'fujifilm',
       'digicam-ccd',
       'natural',
     ]);
     for (const p of CAMERA_FX_PROFILES) {
       expect(p.badge.length).toBeGreaterThan(0);
+      expect(p.swatch.length).toBeGreaterThan(0);
     }
+  });
+
+  it('converts Tokyo Story filter pixels to crisp grayscale', () => {
+    const px = new Uint8ClampedArray([210, 90, 40, 255]);
+    applyCameraFxToPixels(px, 'ig-tokyo', 0);
+    expect(px[0]).toBe(px[1]);
+    expect(px[1]).toBe(px[2]);
   });
 
   it('builds live video CSS filters that respond to exposure EV', () => {
@@ -223,5 +240,47 @@ describe('cameraFx optics & color science', () => {
     applyCameraFxToPixels(base, 'natural', 0);
     applyCameraFxToPixels(brighter, 'natural', 10);
     expect(brighter[0]).toBeGreaterThan(base[0]);
+  });
+});
+
+describe('Instagram photo filters & AR face pose', () => {
+  it('preserves pixels when IG filter is none or strength is 0', () => {
+    const px = new Uint8ClampedArray([180, 120, 90, 255]);
+    const before = Array.from(px);
+    applyIgFilterPixels(px, 'none', 100);
+    expect(Array.from(px)).toEqual(before);
+
+    applyIgFilterPixels(px, 'valencia', 0);
+    expect(Array.from(px)).toEqual(before);
+  });
+
+  it('turns Moon monochrome and warms Valencia highlights', () => {
+    const moonPx = new Uint8ClampedArray([220, 120, 60, 255]);
+    applyIgFilterPixels(moonPx, 'moon', 100);
+    expect(moonPx[0]).toBe(moonPx[1]);
+    expect(moonPx[1]).toBe(moonPx[2]);
+
+    const valPx = new Uint8ClampedArray([220, 220, 220, 255]);
+    applyIgFilterPixels(valPx, 'valencia', 100);
+    expect(valPx[0]).toBeGreaterThan(valPx[2]);
+    expect(IG_FILTERS.length).toBe(9);
+  });
+
+  it('extracts face pose dimensions and head roll from 478 landmarks', () => {
+    const lm = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
+    lm[10] = { x: 0.5, y: 0.25 };
+    lm[152] = { x: 0.5, y: 0.75 };
+    lm[234] = { x: 0.3, y: 0.5 };
+    lm[454] = { x: 0.7, y: 0.5 };
+    lm[33] = { x: 0.4, y: 0.42 };
+    lm[263] = { x: 0.6, y: 0.42 };
+    lm[1] = { x: 0.5, y: 0.55 };
+
+    const pose = extractFacePose(lm, 640, 480);
+    expect(pose).not.toBeNull();
+    expect(pose!.faceWidth).toBeCloseTo(256, 1);
+    expect(pose!.faceHeight).toBeCloseTo(240, 1);
+    expect(pose!.rollRad).toBeCloseTo(0, 4);
+    expect(FACE_AR_FILTERS.length).toBe(6);
   });
 });

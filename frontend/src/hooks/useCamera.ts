@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CameraFxId, applyCameraFxToCanvas } from '../engine/cameraFx';
+import {
+  FaceArFilterId,
+  FaceLandmarkPoint,
+  drawFaceArFilter,
+} from '../engine/faceArRenderer';
 
 export function useCamera(active: boolean) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -160,7 +165,12 @@ export function useCamera(active: boolean) {
   }, [active, startCamera, stopCamera]);
 
   const captureFrame = useCallback(
-    (options?: { fxId?: CameraFxId; exposureEv?: number }): string | null => {
+    (options?: {
+      fxId?: CameraFxId;
+      exposureEv?: number;
+      arFilter?: FaceArFilterId;
+      arFaces?: FaceLandmarkPoint[][];
+    }): string | null => {
       const video = videoRef.current;
       if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null;
       const maxDim = 1280;
@@ -188,6 +198,23 @@ export function useCamera(active: boolean) {
         options?.fxId ?? 'natural',
         options?.exposureEv ?? 0
       );
+
+      if (
+        options?.arFilter &&
+        options.arFilter !== 'none' &&
+        options.arFaces &&
+        options.arFaces.length > 0
+      ) {
+        drawFaceArFilter(
+          ctx,
+          canvas.width,
+          canvas.height,
+          options.arFaces,
+          options.arFilter,
+          performance.now(),
+          mirrored
+        );
+      }
 
       return canvas.toDataURL('image/jpeg', 0.92);
     },

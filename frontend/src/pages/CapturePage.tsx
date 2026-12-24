@@ -4,6 +4,8 @@ import { PaperCanvas } from '../components/PaperCanvas';
 import { CountdownOverlay } from '../components/CountdownOverlay';
 import { SmoothSlider } from '../components/SmoothSlider';
 import { useCamera } from '../hooks/useCamera';
+import { useFaceAr } from '../hooks/useFaceAr';
+import { FACE_AR_FILTERS, FaceArFilterId } from '../engine/faceArRenderer';
 import {
   CAMERA_FX_PROFILES,
   CameraFxId,
@@ -90,8 +92,15 @@ export const CapturePage: React.FC<CapturePageProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [bluePreview, setBluePreview] = useState(false);
   const [cameraFx, setCameraFx] = useState<CameraFxId>('canon-slr');
+  const [arFilter, setArFilter] = useState<FaceArFilterId>('none');
   const [exposureEv, setExposureEv] = useState<number>(0);
   const [autoRunning, setAutoRunning] = useState(false);
+
+  const faceAr = useFaceAr({
+    videoRef: camera.videoRef,
+    active: mode === 'camera' && camera.isReady && !camera.error,
+    filterId: arFilter,
+  });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const singleFileRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -122,7 +131,12 @@ export const CapturePage: React.FC<CapturePageProps> = ({
 
   const triggerShutter = useCallback(
     (explicitIndex?: number) => {
-      const shot = camera.captureFrame({ fxId: cameraFx, exposureEv });
+      const shot = camera.captureFrame({
+        fxId: cameraFx,
+        exposureEv,
+        arFilter,
+        arFaces: faceAr.getLatestFaces(),
+      });
       if (!shot) return;
 
       playShutterClick(soundEnabled);
@@ -154,7 +168,7 @@ export const CapturePage: React.FC<CapturePageProps> = ({
       photosRef.current = sliced;
       onChangePhotos(sliced);
     },
-    [camera, cameraFx, exposureEv, onChangePhotos, retakeIndex, slotCount, soundEnabled]
+    [camera, cameraFx, exposureEv, arFilter, faceAr, onChangePhotos, retakeIndex, slotCount, soundEnabled]
   );
 
   const startCountdownShot = useCallback(() => {
@@ -372,6 +386,28 @@ export const CapturePage: React.FC<CapturePageProps> = ({
                   />
                 )}
 
+                {/* Real-time AR Face-Tracking Filter Overlay */}
+                <canvas
+                  ref={faceAr.overlayCanvasRef}
+                  className={`pointer-events-none absolute inset-0 w-full h-full object-cover z-[5] ${
+                    camera.mirrored ? '-scale-x-100' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+
+                {/* AR Face Tracking Status Chip */}
+                {arFilter !== 'none' && camera.isReady && !camera.error && (
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 bg-[#0d162a]/60 backdrop-blur-sm text-white/95 font-mono text-[8.5px] tracking-[0.1em] px-2 py-0.5 rounded-full z-10">
+                    {faceAr.status === 'loading'
+                      ? 'LOADING AR...'
+                      : faceAr.status === 'tracking'
+                      ? 'AR · FACE LOCKED'
+                      : faceAr.status === 'error'
+                      ? 'AR UNAVAILABLE'
+                      : 'LOOK AT CAMERA'}
+                  </div>
+                )}
+
                 {/* Viewfinder Camera Badge HUD */}
                 {camera.isReady && !camera.error && (
                   <div className="pointer-events-none absolute top-2.5 right-2.5 bg-[#0d162a]/60 backdrop-blur-sm text-white/95 font-mono text-[9px] tracking-[0.12em] px-2 py-0.5 rounded-full z-10">
@@ -454,16 +490,17 @@ export const CapturePage: React.FC<CapturePageProps> = ({
               </div>
             </div>
 
-            {/* Frosted Camera Optics Deck (baked into each captured photo) */}
-            <div className="studio-panel w-full max-w-[520px] px-4 py-3 space-y-2.5">
+            {/* Frosted Camera FX & AR Deck (swipeable IG Story circles + face tracking) */}
+            <div className="studio-panel w-full max-w-[520px] px-4 py-3 space-y-3 overflow-hidden">
               <div className="flex items-center justify-between gap-2">
-                <span className="mono-label text-[9.5px] text-ink-muted">Camera FX</span>
+                <span className="mono-label text-[9.5px] text-ink-muted">Camera &amp; IG Filters</span>
                 <span className="font-sans text-[10.5px] text-[#3f5070] truncate">
                   {activeFx.subtitle}
                 </span>
               </div>
 
-              <div className="ui-segment-tray grid grid-cols-4 gap-1">
+              {/* Swipeable Instagram Story Filter Circles */}
+              <div className="flex gap-2.5 overflow-x-auto max-w-full pb-1 thin-scroll -mx-1 px-1">
                 {CAMERA_FX_PROFILES.map((profile) => {
                   const isActive = cameraFx === profile.id;
                   return (
@@ -471,14 +508,63 @@ export const CapturePage: React.FC<CapturePageProps> = ({
                       key={profile.id}
                       type="button"
                       onClick={() => setCameraFx(profile.id)}
-                      className={`py-1.5 text-[11px] ${
-                        isActive ? 'ui-segment-active' : 'ui-segment-idle'
-                      }`}
+                      className="flex flex-col items-center gap-1 shrink-0 group focus:outline-none"
                     >
-                      {profile.label}
+                      <span
+                        className={`w-11 h-11 rounded-full p-[2px] transition-transform ${
+                          isActive
+                            ? 'bg-gradient-to-tr from-[#0f3a9a] via-[#4781f0] to-[#98c1ff] scale-105 shadow-[0_3px_10px_rgba(15,58,154,0.3)]'
+                            : 'bg-[#d4dfef] group-hover:scale-105'
+                        }`}
+                      >
+                        <span
+                          className="block w-full h-full rounded-full border-[1.5px] border-white"
+                          style={{ background: profile.swatch }}
+                        />
+                      </span>
+                      <span
+                        className={`font-sans text-[9.5px] whitespace-nowrap ${
+                          isActive ? 'font-semibold text-[#0f3a9a]' : 'text-ink-muted'
+                        }`}
+                      >
+                        {profile.label}
+                      </span>
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Live AR Face-Tracking Filters */}
+              <div className="space-y-1.5 border-t border-[#122e66]/10 pt-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="mono-label text-[9px] text-ink-muted">AR Face Filter</span>
+                  <span className="font-mono text-[8.5px] text-ink-muted/80">live tracking</span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto max-w-full pb-0.5 thin-scroll -mx-1 px-1">
+                  {FACE_AR_FILTERS.map((opt) => {
+                    const active = arFilter === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setArFilter(opt.id)}
+                        className={`shrink-0 rounded-full px-2.5 py-1 flex items-center gap-1.5 border text-[10.5px] transition-all ${
+                          active
+                            ? 'border-[#1746ad] bg-[#eef4ff] text-[#0f3a9a] font-semibold shadow-sm'
+                            : 'border-[#122e66]/12 bg-white/80 text-[#3c4d6b] hover:border-[#1746ad]/40'
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] leading-none"
+                          style={{ background: opt.swatch }}
+                        >
+                          {opt.icon}
+                        </span>
+                        <span className="whitespace-nowrap">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <SmoothSlider

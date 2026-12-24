@@ -11,11 +11,13 @@ import {
   StickerTint,
 } from '../types/photobooth';
 import { FRAME_STYLES, PHOTO_PRESETS } from '../engine/palettes';
+import { IG_FILTERS } from '../engine/igFilters';
 import { SmoothSlider } from './SmoothSlider';
 
 interface CustomizePanelProps {
   customize: CustomizeState;
   stickers: StickerDef[];
+  previewPhotoUrl?: string;
   canUndo: boolean;
   onChange: (patch: Partial<CustomizeState>) => void;
   onLetItSnow: () => void;
@@ -53,6 +55,7 @@ const SIZE_OPTIONS: { id: ExportSize; label: string; dims: string; desc: string 
 export const CustomizePanel: React.FC<CustomizePanelProps> = ({
   customize,
   stickers,
+  previewPhotoUrl,
   canUndo,
   onChange,
   onLetItSnow,
@@ -215,6 +218,76 @@ export const CustomizePanel: React.FC<CustomizePanelProps> = ({
                   );
                 })}
               </div>
+            </div>
+
+            {/* Classic Instagram Photo Filters (live preview thumbnails) */}
+            <div className="space-y-2.5 border-t border-[#122e66]/10 pt-4">
+              <div className="flex items-center justify-between">
+                <span className="mono-label text-[9.5px] text-ink-muted">Instagram Filters</span>
+                <span className="font-mono text-[9px] text-ink-muted/75">
+                  {IG_FILTERS.find((f) => f.id === customize.igFilter)?.label ?? 'Normal'}
+                </span>
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto max-w-full pb-1 thin-scroll -mx-1 px-1">
+                {IG_FILTERS.map((f) => {
+                  const active = customize.igFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          igFilter: f.id,
+                          ...(f.id !== 'none' ? { photoPreset: 'original' } : {}),
+                        })
+                      }
+                      className="flex flex-col items-center gap-1 shrink-0 focus:outline-none group"
+                    >
+                      <div
+                        className={`w-14 h-14 rounded-[10px] overflow-hidden border-[1.5px] transition-all bg-[#e8eef7] ${
+                          active
+                            ? 'border-[#1746ad] shadow-[0_3px_10px_rgba(23,70,173,0.22)] scale-[1.03]'
+                            : 'border-[#122e66]/12 group-hover:border-[#1746ad]/45'
+                        }`}
+                      >
+                        {previewPhotoUrl ? (
+                          <img
+                            src={previewPhotoUrl}
+                            alt={f.label}
+                            className="w-full h-full object-cover"
+                            style={{ filter: f.previewCss }}
+                          />
+                        ) : (
+                          <div
+                            className="w-full h-full bg-gradient-to-br from-[#2d62c8] via-[#d7e6f9] to-[#f4d4c6]"
+                            style={{ filter: f.previewCss }}
+                          />
+                        )}
+                      </div>
+                      <span
+                        className={`font-sans text-[9.5px] whitespace-nowrap ${
+                          active ? 'font-semibold text-[#0f3a9a]' : 'text-ink-muted'
+                        }`}
+                      >
+                        {f.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {customize.igFilter !== 'none' && (
+                <SmoothSlider
+                  label="Strength"
+                  value={customize.igFilterStrength}
+                  min={0}
+                  max={100}
+                  defaultValue={100}
+                  suffix="%"
+                  onChange={(v) => onChange({ igFilterStrength: v })}
+                />
+              )}
             </div>
 
             {/* 6 Reference-Learned Frame Styles */}

@@ -151,6 +151,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     kind: 'none',
     patch: {
       photoPreset: 'original',
+      igFilter: 'none',
       exposure: 0,
       contrast: 0,
       paper: 0,
@@ -166,6 +167,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     kind: 'duotone',
     patch: {
       photoPreset: 'cyanotype',
+      igFilter: 'none',
       paletteId: 'winter-blue',
       frameStyle: 'cyanotype',
       colorDensity: 90,
@@ -190,6 +192,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 8,
     patch: {
       photoPreset: 'christmas-red-gold',
+      igFilter: 'none',
       paletteId: 'crimson-pine',
       frameStyle: 'cyanotype',
       colorDensity: 90,
@@ -214,6 +217,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 18,
     patch: {
       photoPreset: 'lily-blush',
+      igFilter: 'none',
       paletteId: 'warm-gold',
       frameStyle: 'dreamy-gem',
       colorDensity: 85,
@@ -238,6 +242,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 8,
     patch: {
       photoPreset: 'magical-star',
+      igFilter: 'none',
       paletteId: 'winter-blue',
       frameStyle: 'icy-frost',
       colorDensity: 86,
@@ -262,6 +267,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 4,
     patch: {
       photoPreset: 'digicam-00',
+      igFilter: 'none',
       paletteId: 'y2k-silver',
       frameStyle: 'chrome',
       colorDensity: 82,
@@ -286,6 +292,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 4,
     patch: {
       photoPreset: 'flash-noir',
+      igFilter: 'none',
       paletteId: 'y2k-silver',
       frameStyle: 'dark-gothic',
       colorDensity: 90,
@@ -310,6 +317,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 20,
     patch: {
       photoPreset: 'icy-angel',
+      igFilter: 'none',
       paletteId: 'winter-blue',
       frameStyle: 'icy-frost',
       colorDensity: 80,
@@ -329,6 +337,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     kind: 'duotone',
     patch: {
       photoPreset: 'chrome-00',
+      igFilter: 'none',
       paletteId: 'y2k-silver',
       frameStyle: 'chrome',
       colorDensity: 88,
@@ -353,6 +362,7 @@ export const PHOTO_PRESETS: PhotoPresetConfig[] = [
     lift: 10,
     patch: {
       photoPreset: 'holiday-warm',
+      igFilter: 'none',
       paletteId: 'warm-gold',
       frameStyle: 'white-stamp',
       colorDensity: 84,
