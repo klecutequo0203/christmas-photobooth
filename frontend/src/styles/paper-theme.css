@@ -255,18 +255,6 @@ input[type='range'].smooth-range-input::-moz-range-thumb {
     0 4px 12px rgba(14, 34, 82, 0.08);
 }
 
-@keyframes print-feed {
-  from {
-    transform: translateY(-94%);
-  }
-  to {
-    transform: translateY(0%);
-  }
-}
-.animate-print-feed {
-  animation: print-feed 2.15s cubic-bezier(0.18, 0.88, 0.24, 1) forwards;
-}
-
 @keyframes defrost-pulse {
   0%,
   100% {
