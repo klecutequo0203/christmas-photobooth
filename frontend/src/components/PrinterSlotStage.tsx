@@ -11,14 +11,30 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+function smoothFeedCurve(t: number): number {
+  // Gentle ramp on first 8% and last 10%, steady linear thermal-roller extrusion in the middle
+  const a = 0.08;
+  const b = 0.9;
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  // Normalize trapezoidal speed profile so total area = 1
+  const areaNorm = 1 - 0.5 * a - 0.5 * (1 - b);
+  let raw = 0;
+  if (t < a) {
+    raw = (0.5 * t * t) / a;
+  } else if (t <= b) {
+    raw = 0.5 * a + (t - a);
+  } else {
+    const u = 1 - t;
+    raw = areaNorm - (0.5 * u * u) / (1 - b);
+  }
+  return clamp(raw / areaNorm, 0, 1);
 }
 
 /**
  * Detailed Y2K brushed-chrome & Prussian-blue thermal photobooth printer
- * with unified stepper-roller extrusion, crisp scalloped stamp drop-shadow,
- * and center-outward thermal defrost reveal (smooth on iOS Safari & desktop).
+ * with steady visible mechanical roller slide-out, iOS-safe GPU compositing
+ * (no per-frame blur() jank), and center-outward thermal defrost reveal.
  */
 export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
   imageDataUrl,
@@ -26,6 +42,8 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
   onComplete,
 }) => {
   const [progress, setProgress] = useState(0); // 0..1
+  const [imgReady, setImgReady] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const onCompleteRef = useRef(onComplete);
   const soundEnabledRef = useRef(soundEnabled);
   const rafRef = useRef<number>(0);
@@ -40,6 +58,32 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  const markImgReady = useCallback(() => {
+    const img = imgRef.current;
+    if (img && typeof img.decode === 'function') {
+      void img
+        .decode()
+        .catch(() => {})
+        .finally(() => setImgReady(true));
+    } else {
+      setImgReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    setImgReady(false);
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      markImgReady();
+    }
+    const fallback = window.setTimeout(() => setImgReady(true), 450);
+    return () => window.clearTimeout(fallback);
+  }, [imageDataUrl, markImgReady]);
+
   const finishNow = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
@@ -52,9 +96,10 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!imgReady) return;
     finishedRef.current = false;
     const start = performance.now();
-    const totalMs = 3600;
+    const totalMs = 4000;
 
     const tick = (now: number) => {
       if (finishedRef.current) return;
@@ -80,34 +125,36 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
         completeTimerRef.current = null;
       }
     };
-  }, [finishNow]);
+  }, [imgReady, finishNow]);
 
-  // Phase 1: Mechanical roller feed (0.00 -> 0.60) with subtle stepper-motor pulse + cutter settle
-  const feedRaw = clamp(progress / 0.6, 0, 1);
-  const stepperPulse = Math.sin(feedRaw * Math.PI * 9) * 0.007 * (1 - feedRaw);
-  const feedEased = clamp(easeOutCubic(feedRaw) + stepperPulse, 0, 1);
-  const settleDrop =
-    progress > 0.6 && progress < 0.66
-      ? Math.sin(((progress - 0.6) / 0.06) * Math.PI) * 1.4
+  // 0.00 -> 0.06: motor warm-up inside mouth; 0.06 -> 0.78: steady visible slide-out; 0.78 -> 0.83: cutter settle
+  const feedLinear = clamp((progress - 0.06) / 0.72, 0, 1);
+  const feedEased = smoothFeedCurve(feedLinear);
+  const stepperPulse =
+    feedLinear > 0 && feedLinear < 1
+      ? Math.sin(feedLinear * Math.PI * 12) * 0.45
       : 0;
-  const translateYPct = -102 + feedEased * 102 + settleDrop;
+  const settleDrop =
+    progress > 0.78 && progress < 0.83
+      ? Math.sin(((progress - 0.78) / 0.05) * Math.PI) * 1.2
+      : 0;
+  const translateYPct = imgReady ? -102 + feedEased * 102 + stepperPulse + settleDrop : -104;
 
-  // Phase 2: Thermal ink development & center-outward defrost (0.10 -> 0.94)
-  const defrostFactor = clamp((progress - 0.1) / 0.84, 0, 1);
-  const defrostEased = 1 - Math.pow(1 - defrostFactor, 2.2);
-  const imageOpacity = 0.24 + defrostEased * 0.76;
-  const softBlurPx = Math.max(0, (1 - clamp(progress / 0.52, 0, 1)) * 2.8);
-  const clearRadiusPct = defrostEased * 120;
-  const veilAlpha = (1 - defrostEased) * 0.92;
-  const isFeeding = progress < 0.62;
+  // Phase 2: Pure GPU-composited center-outward thermal defrost (0.22 -> 0.96)
+  const defrostFactor = clamp((progress - 0.22) / 0.74, 0, 1);
+  const defrostEased = 1 - Math.pow(1 - defrostFactor, 2.0);
+  const imageOpacity = 0.28 + defrostEased * 0.72;
+  const clearRadiusPct = defrostEased * 125;
+  const veilAlpha = (1 - defrostEased) * 0.88;
+  const isFeeding = progress < 0.78;
 
   const statusPct = Math.round(progress * 100);
   const statusLabel =
-    progress < 0.28
-      ? 'FEEDING PAPER...'
-      : progress < 0.62
+    progress < 0.08
+      ? 'WARMING HEAD...'
+      : progress < 0.78
       ? 'PRINTING...'
-      : progress < 0.94
+      : progress < 0.95
       ? 'DEFROSTING...'
       : 'PRINT READY';
 
@@ -116,16 +163,13 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
       <div className="relative flex flex-col items-center w-full max-w-[344px] sm:max-w-[440px]">
         {/* Realistic Metallic Y2K Thermal Printer Unit */}
         <div className="relative z-30 w-full select-none" aria-hidden="true">
-          {/* Top anodized housing shell */}
           <div className="relative h-[68px] sm:h-[76px] rounded-t-[6px] border border-[#0c1d42] bg-gradient-to-b from-[#f6f9fd] via-[#c9d4e6] to-[#98a9c6] shadow-[0_14px_28px_rgba(8,26,68,0.28),inset_0_2px_1px_rgba(255,255,255,0.95),inset_0_-3px_6px_rgba(11,47,120,0.22)] px-4 sm:px-5 flex flex-col justify-between py-2.5">
-            {/* 4 Corner machined screw rivets */}
             <span className="absolute top-2 left-2 w-2 h-2 rounded-full bg-gradient-to-br from-white to-[#6d7f9f] border border-[#3a4a68]/60 shadow-inner" />
             <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-gradient-to-br from-white to-[#6d7f9f] border border-[#3a4a68]/60 shadow-inner" />
             <span className="absolute bottom-2 left-2 w-2 h-2 rounded-full bg-gradient-to-br from-white to-[#6d7f9f] border border-[#3a4a68]/60 shadow-inner" />
             <span className="absolute bottom-2 right-2 w-2 h-2 rounded-full bg-gradient-to-br from-white to-[#6d7f9f] border border-[#3a4a68]/60 shadow-inner" />
 
             <div className="flex items-center justify-between px-3 gap-2">
-              {/* Left cooling vent grille */}
               <div className="flex items-center gap-1 shrink-0">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <span
@@ -135,7 +179,6 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
                 ))}
               </div>
 
-              {/* Engraved model badge */}
               <div className="flex flex-col items-end min-w-0">
                 <span className="font-mono text-[8.5px] sm:text-[9px] tracking-[0.2em] text-[#0c2352] font-semibold truncate">
                   KLE&apos;S PHOTOBOOTH // TH-2000
@@ -146,7 +189,6 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
               </div>
             </div>
 
-            {/* Lower faceplate bar with dual status LEDs */}
             <div className="flex items-center justify-between px-3 pt-1 border-t border-[#1e2f52]/20">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
@@ -158,13 +200,13 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`w-2 h-2 rounded-full border border-[#0b2f78] transition-colors ${
-                      progress > 0.94
+                      progress > 0.95
                         ? 'bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,0.95)]'
                         : 'bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,1)] animate-pulse'
                     }`}
                   />
                   <span className="font-mono text-[8px] tracking-[0.16em] text-[#15284c]">
-                    {progress > 0.94 ? 'READY' : 'PRINT'}
+                    {progress > 0.95 ? 'READY' : 'PRINT'}
                   </span>
                 </div>
               </div>
@@ -190,8 +232,15 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
           </div>
         </div>
 
-        {/* Emerging print constrained strictly inside the slot opening width (84% of chassis) */}
-        <div className="relative z-20 -mt-1.5 w-[84%] overflow-hidden px-4 pt-1 pb-8 flex justify-center">
+        {/* Emerging print strictly clipped inside the slot opening (iOS WebKit clip-path + GPU layer) */}
+        <div
+          className="relative z-20 -mt-1.5 w-[84%] overflow-hidden px-4 pt-1 pb-8 flex justify-center"
+          style={{
+            clipPath: 'inset(0px)',
+            WebkitClipPath: 'inset(0px)',
+            transform: 'translateZ(0)',
+          }}
+        >
           {/* Thermal printhead scanline glowing right at the mouth while paper feeds */}
           <div
             className="pointer-events-none absolute top-0 left-3 right-3 h-[3px] z-30 transition-opacity duration-200"
@@ -205,22 +254,22 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
           />
 
           <div
+            data-testid="printer-paper"
             className="relative inline-block max-w-full"
             style={{
               transform: `translate3d(0, ${translateYPct.toFixed(2)}%, 0)`,
               willChange: 'transform',
             }}
           >
-            {/* Actual printed image with edge-hugging drop-shadow (respects scalloped stamps!) */}
+            {/* Actual printed image — zero per-frame blur() so iPhone Safari stays locked at 60fps */}
             <img
+              ref={imgRef}
               src={imageDataUrl}
               alt="Printing your photobooth frame"
               draggable={false}
+              onLoad={markImgReady}
               className="block max-h-[52vh] max-w-full w-auto h-auto select-none drop-shadow-[0_18px_32px_rgba(8,32,78,0.26)]"
-              style={{
-                opacity: imageOpacity,
-                filter: softBlurPx > 0.15 ? `blur(${softBlurPx.toFixed(2)}px)` : undefined,
-              }}
+              style={{ opacity: imageOpacity }}
             />
 
             {/* Center-outward icy frosted thermal defrost veil */}

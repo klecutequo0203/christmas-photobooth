@@ -50,6 +50,10 @@ export function App() {
   });
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  useEffect(() => {
     void fetchFrames().then(({ frames: loaded }) => {
       setFrames(loaded);
       setSelectedFrame((prev) => loaded.find((f) => f.id === prev.id) ?? loaded[1] ?? loaded[0]);
