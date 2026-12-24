@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vercel/
+backend/data/uploads/*.png
+backend/data/prints.json
+.env
+.env.*
+*.log
+.DS_Store

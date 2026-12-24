@@ -1,0 +1,350 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper-bg: #f3f2ee;
+  --paper-card: #f8fafd;
+  --ink: #152038;
+  --ink-muted: #546480;
+  --prussian: #0f3a9a;
+  --prussian-deep: #08235f;
+  --cobalt: #235fd4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--paper-bg);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Uploaded Cold-Press Watercolor Paper Texture (seamless mirrored tile) */
+.paper-surface {
+  background-color: #f3f2ee;
+  background-image:
+    radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.36), transparent 46%),
+    radial-gradient(circle at 84% 82%, rgba(200, 218, 244, 0.18), transparent 50%),
+    url('/paper-texture.jpg');
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 560px 560px;
+}
+
+/* Kept specifically for Home Page Y2K launch window cards */
+.y2k-window {
+  background: #f9fbfe;
+  border: 1.25px solid #0b2f78;
+  box-shadow: 4px 4px 0px rgba(11, 47, 120, 0.12);
+}
+
+.y2k-titlebar {
+  background: linear-gradient(180deg, #ffffff 0%, #e1e8f4 55%, #cdd8ea 100%);
+  border-bottom: 1.25px solid #0b2f78;
+}
+
+/* Soft Frosted Glass Studio Panel (used in Customise, Result, Frame cards) */
+.studio-panel,
+.hairline-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 248, 253, 0.84) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(18, 46, 102, 0.13);
+  border-radius: 16px;
+  box-shadow:
+    0 20px 48px rgba(14, 34, 82, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.ui-header-glass {
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(18, 46, 102, 0.1);
+}
+
+@layer components {
+  /* Glossy Y2K Sapphire Gel Primary Button */
+  .btn-solid,
+  .y2k-btn-blue {
+    border-radius: 999px;
+    border: 1px solid rgba(9, 34, 92, 0.8);
+    background: linear-gradient(180deg, #4781f0 0%, #1d51bf 48%, #10358b 52%, #1746ad 100%);
+    color: #ffffff;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    box-shadow:
+      0 6px 16px rgba(15, 58, 154, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, filter 140ms ease;
+    cursor: pointer;
+  }
+
+  .btn-solid:hover:not(:disabled),
+  .y2k-btn-blue:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow:
+      0 10px 22px rgba(15, 58, 154, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.64);
+  }
+
+  .btn-solid:active:not(:disabled),
+  .y2k-btn-blue:active:not(:disabled) {
+    transform: translateY(0px) scale(0.985);
+    box-shadow:
+      0 3px 8px rgba(15, 58, 154, 0.24),
+      inset 0 1px 2px rgba(6, 22, 62, 0.32);
+  }
+
+  .btn-solid:disabled,
+  .y2k-btn-blue:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Frosted Pearl Glass Secondary Button */
+  .btn-outline,
+  .y2k-btn-chrome {
+    border-radius: 999px;
+    border: 1px solid rgba(18, 46, 102, 0.16);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(235, 241, 250, 0.86) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #162a54;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    box-shadow:
+      0 2px 6px rgba(15, 36, 84, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    cursor: pointer;
+  }
+
+  .btn-outline:hover:not(:disabled),
+  .y2k-btn-chrome:hover:not(:disabled) {
+    border-color: rgba(23, 70, 173, 0.38);
+    background: linear-gradient(180deg, #ffffff 0%, #e4ecfa 100%);
+    transform: translateY(-1px);
+    box-shadow:
+      0 5px 12px rgba(15, 36, 84, 0.11),
+      inset 0 1px 0 #ffffff;
+  }
+
+  .btn-outline:active:not(:disabled),
+  .y2k-btn-chrome:active:not(:disabled) {
+    transform: translateY(0px) scale(0.985);
+  }
+
+  .btn-outline:disabled,
+  .y2k-btn-chrome:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Soft Recessed Segmented Control Tray */
+  .ui-segment-tray {
+    background: rgba(223, 232, 246, 0.72);
+    border: 1px solid rgba(18, 46, 102, 0.09);
+    border-radius: 999px;
+    padding: 3px;
+    box-shadow: inset 0 1px 3px rgba(12, 32, 74, 0.09);
+  }
+
+  .ui-segment-active {
+    border-radius: 999px;
+    background: linear-gradient(180deg, #4781f0 0%, #1646ad 55%, #113a93 100%);
+    color: #ffffff;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 600;
+    box-shadow:
+      0 2px 7px rgba(15, 58, 154, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  .ui-segment-idle {
+    border-radius: 999px;
+    background: transparent;
+    color: #465775;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 500;
+    transition: color 140ms ease, background 140ms ease;
+  }
+
+  .ui-segment-idle:hover {
+    color: #0f3a9a;
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .mono-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+}
+
+/* Crop slider */
+input[type='range'].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: #c7d2e6;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #1c54c8 100%);
+  border: 1.5px solid #0f3a9a;
+  box-shadow: 0 2px 5px rgba(11, 47, 120, 0.3);
+}
+
+input[type='range'].smooth-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range'].smooth-range-input:focus {
+  outline: none;
+}
+input[type='range'].smooth-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: none;
+}
+input[type='range'].smooth-range-input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: none;
+}
+
+.polaroid-shadow {
+  box-shadow:
+    0 22px 48px rgba(14, 34, 82, 0.14),
+    0 4px 12px rgba(14, 34, 82, 0.08);
+}
+
+@keyframes print-feed {
+  from {
+    transform: translateY(-94%);
+  }
+  to {
+    transform: translateY(0%);
+  }
+}
+.animate-print-feed {
+  animation: print-feed 2.15s cubic-bezier(0.18, 0.88, 0.24, 1) forwards;
+}
+
+@keyframes defrost-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.animate-defrost-pulse {
+  animation: defrost-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes shutter-flash {
+  0% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.animate-shutter-flash {
+  animation: shutter-flash 0.32s ease-out forwards;
+}
+
+@keyframes subtle-drift {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
+.animate-subtle-drift {
+  animation: subtle-drift 7.5s ease-in-out infinite;
+}
+
+@keyframes gentle-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(1.3deg) translateY(-5px);
+  }
+}
+.animate-gentle-sway {
+  animation: gentle-sway 6s ease-in-out infinite;
+}
+
+@keyframes ambient-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--snow-alpha, 0.72);
+  }
+  86% {
+    opacity: var(--snow-alpha, 0.72);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 32px), 108vh, 0) rotate(120deg);
+    opacity: 0;
+  }
+}
+.ambient-flake {
+  animation: ambient-fall linear infinite;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 58, 154, 0.18);
+  border-radius: 999px;
+}
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 58, 154, 0.32);
+}
