@@ -168,7 +168,11 @@ export const CustomizeCanvas: React.FC<CustomizeCanvasProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore transient capture errors on iOS Safari touch pointers
+    }
     const { nx, ny, pxX, pxY } = toNormalized(e);
 
     if (customize.brushMode !== 'off') {

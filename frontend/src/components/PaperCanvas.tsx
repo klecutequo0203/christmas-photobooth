@@ -59,29 +59,29 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
       </div>
 
       {/* Soft Frosted Glass Header Bar */}
-      <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-12 ui-header-glass">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#4f86f5] to-[#0c2f7d] shadow-[0_0_8px_rgba(35,95,212,0.45)]" />
-          <span className="font-serif italic font-semibold text-[19px] leading-none text-[#152038]">
+      <header className="relative z-20 flex items-center justify-between gap-2 px-3 sm:px-6 h-12 ui-header-glass">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-block w-2.5 h-2.5 shrink-0 rounded-full bg-gradient-to-br from-[#4f86f5] to-[#0c2f7d] shadow-[0_0_8px_rgba(35,95,212,0.45)]" />
+          <span className="font-serif italic font-semibold text-[16px] sm:text-[19px] leading-none text-[#152038] whitespace-nowrap">
             kle&apos;s photobooth
           </span>
-          <span className="hidden sm:inline mono-label text-[9.5px] text-ink-muted">
+          <span className="hidden lg:inline mono-label text-[9.5px] text-ink-muted whitespace-nowrap">
             // WINTER.2000
           </span>
         </div>
 
         {stepLabel && (
-          <span className="mono-label text-[10px] text-[#1c2f56] font-medium tracking-[0.18em]">
+          <span className="hidden md:inline mono-label text-[10px] text-[#1c2f56] font-medium tracking-[0.18em] whitespace-nowrap">
             {stepLabel}
           </span>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {onToggleMusic && (
             <button
               type="button"
               onClick={onToggleMusic}
-              className={`px-3 py-1 text-[10px] ${
+              className={`px-2.5 sm:px-3 py-1 text-[9.5px] sm:text-[10px] whitespace-nowrap ${
                 musicEnabled ? 'btn-solid' : 'btn-outline'
               }`}
               aria-pressed={musicEnabled}
@@ -93,7 +93,7 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
             <button
               type="button"
               onClick={onToggleSnow}
-              className={`px-3 py-1 text-[10px] ${
+              className={`px-2.5 sm:px-3 py-1 text-[9.5px] sm:text-[10px] whitespace-nowrap ${
                 snowEnabled ? 'btn-solid' : 'btn-outline'
               }`}
             >
@@ -104,7 +104,7 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
             <button
               type="button"
               onClick={onToggleSound}
-              className={`px-3 py-1 text-[10px] ${
+              className={`px-2.5 sm:px-3 py-1 text-[9.5px] sm:text-[10px] whitespace-nowrap ${
                 soundEnabled ? 'btn-solid' : 'btn-outline'
               }`}
             >

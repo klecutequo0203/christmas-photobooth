@@ -32,7 +32,35 @@ interface CapturePageProps {
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = () => {
+      const rawUrl = String(reader.result);
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1600;
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        if (!w || !h || Math.max(w, h) <= maxDim) {
+          resolve(rawUrl);
+          return;
+        }
+        const scale = maxDim / Math.max(w, h);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const resized = canvas.toDataURL('image/jpeg', 0.92);
+        canvas.width = 0;
+        canvas.height = 0;
+        resolve(resized);
+      };
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    };
     reader.onerror = () => reject(new Error('Failed to read image'));
     reader.readAsDataURL(file);
   });

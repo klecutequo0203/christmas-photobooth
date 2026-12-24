@@ -97,6 +97,8 @@ export const SmoothSlider: React.FC<SmoothSliderProps> = ({
           onPointerDown={() => setDragging(true)}
           onPointerUp={() => setDragging(false)}
           onPointerCancel={() => setDragging(false)}
+          onTouchStart={() => setDragging(true)}
+          onTouchEnd={() => setDragging(false)}
           onBlur={() => setDragging(false)}
           onDoubleClick={() => onChange(defaultValue)}
           className="smooth-range-input relative z-10 w-full h-6 m-0"

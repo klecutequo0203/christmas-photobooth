@@ -37,29 +37,39 @@ export function useCamera(active: boolean) {
       });
     } catch (err) {
       const name = err instanceof Error ? err.name : '';
-      // Fallback for desktop webcams that reject facingMode or ideal resolution
       if (name === 'OverconstrainedError' || name === 'NotFoundError') {
-        return await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: false,
-        });
+        try {
+          return await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user' },
+            audio: false,
+          });
+        } catch {
+          return await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        }
       }
       throw err;
     }
   };
 
   const waitForVideoReady = (video: HTMLVideoElement): Promise<void> => {
-    if (video.readyState >= 1 && video.videoWidth > 0) {
+    if (video.readyState >= 2 && video.videoWidth > 0) {
       return Promise.resolve();
     }
     return new Promise((resolve) => {
       const onReady = () => {
-        video.removeEventListener('loadedmetadata', onReady);
-        video.removeEventListener('canplay', onReady);
-        resolve();
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+          video.removeEventListener('loadeddata', onReady);
+          video.removeEventListener('canplay', onReady);
+          video.removeEventListener('playing', onReady);
+          resolve();
+        }
       };
-      video.addEventListener('loadedmetadata', onReady, { once: true });
-      video.addEventListener('canplay', onReady, { once: true });
+      video.addEventListener('loadeddata', onReady);
+      video.addEventListener('canplay', onReady);
+      video.addEventListener('playing', onReady);
     });
   };
 
@@ -101,6 +111,8 @@ export function useCamera(active: boolean) {
       video.srcObject = stream;
       video.muted = true;
       video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
 
       await waitForVideoReady(video);
       if (requestIdRef.current !== myRequestId) return;
@@ -151,9 +163,13 @@ export function useCamera(active: boolean) {
     (options?: { fxId?: CameraFxId; exposureEv?: number }): string | null => {
       const video = videoRef.current;
       if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null;
+      const maxDim = 1280;
+      const rawW = video.videoWidth;
+      const rawH = video.videoHeight;
+      const scale = Math.min(1, maxDim / Math.max(rawW, rawH));
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      canvas.width = Math.max(1, Math.round(rawW * scale));
+      canvas.height = Math.max(1, Math.round(rawH * scale));
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
 
@@ -173,7 +189,7 @@ export function useCamera(active: boolean) {
         options?.exposureEv ?? 0
       );
 
-      return canvas.toDataURL('image/jpeg', 0.94);
+      return canvas.toDataURL('image/jpeg', 0.92);
     },
     [mirrored]
   );

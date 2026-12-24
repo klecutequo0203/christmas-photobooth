@@ -449,7 +449,7 @@ export const CustomizePanel: React.FC<CustomizePanelProps> = ({
                 maxLength={60}
                 placeholder="Merry Christmas 🎄"
                 onChange={(e) => onChange({ caption: e.target.value })}
-                className="w-full rounded-[10px] border border-[#122e66]/18 bg-white px-3.5 py-2 text-sm text-ink shadow-inner focus:outline-none focus:border-[#1746ad] focus:ring-2 focus:ring-[#1746ad]/15"
+                className="w-full rounded-[10px] border border-[#122e66]/18 bg-white px-3.5 py-2 text-[16px] sm:text-sm text-ink shadow-inner focus:outline-none focus:border-[#1746ad] focus:ring-2 focus:ring-[#1746ad]/15"
               />
               <div className="grid grid-cols-4 gap-1.5">
                 {FONT_OPTIONS.map((opt) => (

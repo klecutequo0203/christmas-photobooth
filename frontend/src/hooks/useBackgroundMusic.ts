@@ -13,6 +13,11 @@ export function useBackgroundMusic({
 }: UseBackgroundMusicOptions) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [musicEnabled, setMusicEnabled] = useState<boolean>(defaultEnabled);
+  const musicEnabledRef = useRef<boolean>(defaultEnabled);
+
+  useEffect(() => {
+    musicEnabledRef.current = musicEnabled;
+  }, [musicEnabled]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -22,7 +27,7 @@ export function useBackgroundMusic({
     audio.volume = volume;
 
     const handleEnded = () => {
-      if (!musicEnabled) return;
+      if (!musicEnabledRef.current) return;
       audio.currentTime = 0;
       void audio.play().catch(() => {});
     };
@@ -33,10 +38,12 @@ export function useBackgroundMusic({
       window.removeEventListener('pointerdown', tryUnlock, true);
       window.removeEventListener('keydown', tryUnlock, true);
       window.removeEventListener('touchstart', tryUnlock, true);
+      window.removeEventListener('touchend', tryUnlock, true);
+      window.removeEventListener('click', tryUnlock, true);
     };
 
     const tryUnlock = () => {
-      if (!musicEnabled) {
+      if (!musicEnabledRef.current) {
         removeUnlockListeners();
         return;
       }
@@ -46,7 +53,7 @@ export function useBackgroundMusic({
           removeUnlockListeners();
         })
         .catch(() => {
-          // Keep listeners active until a qualifying gesture succeeds
+          // Keep listeners active until a qualifying iOS Safari gesture succeeds
         });
     };
 
@@ -55,6 +62,8 @@ export function useBackgroundMusic({
         window.addEventListener('pointerdown', tryUnlock, true);
         window.addEventListener('keydown', tryUnlock, true);
         window.addEventListener('touchstart', tryUnlock, true);
+        window.addEventListener('touchend', tryUnlock, true);
+        window.addEventListener('click', tryUnlock, true);
       });
     } else {
       audio.pause();
@@ -67,20 +76,20 @@ export function useBackgroundMusic({
   }, [src, volume, musicEnabled]);
 
   const toggleMusic = useCallback(() => {
-    setMusicEnabled((prev) => {
-      const next = !prev;
-      const audio = audioRef.current;
-      if (audio) {
-        if (next) {
-          audio.loop = true;
-          audio.volume = volume;
-          void audio.play().catch(() => {});
-        } else {
-          audio.pause();
-        }
+    const next = !musicEnabledRef.current;
+    musicEnabledRef.current = next;
+    const audio = audioRef.current;
+    // Call play/pause synchronously inside the click gesture for iOS Safari
+    if (audio) {
+      if (next) {
+        audio.loop = true;
+        audio.volume = volume;
+        void audio.play().catch(() => {});
+      } else {
+        audio.pause();
       }
-      return next;
-    });
+    }
+    setMusicEnabled(next);
   }, [volume]);
 
   return {

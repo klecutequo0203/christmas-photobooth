@@ -33,8 +33,11 @@ export const TiltPolishCard: React.FC<TiltPolishCardProps> = ({
       style={{ perspective: '1150px' }}
     >
       <div
+        onPointerDown={handlePointerMove}
         onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerLeave}
         onPointerLeave={handlePointerLeave}
+        onPointerCancel={handlePointerLeave}
         data-testid="tilt-polish-card"
         style={{
           transform: `rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(
@@ -44,7 +47,7 @@ export const TiltPolishCard: React.FC<TiltPolishCardProps> = ({
           transformStyle: 'preserve-3d',
           willChange: 'transform, box-shadow',
         }}
-        className="relative inline-block cursor-pointer select-none transition-shadow duration-150"
+        className="relative inline-block cursor-pointer select-none touch-none transition-shadow duration-150"
       >
         <img
           src={imageDataUrl}

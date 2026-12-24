@@ -43,13 +43,43 @@ export const ResultPage: React.FC<ResultPageProps> = ({
   const [finish, setFinish] = useState<PolishFinish>('glossy');
   const [copiedImg, setCopiedImg] = useState(false);
 
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = printedImageUrl;
-    link.download = `winter-photobooth-${frame.id}.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  const handleDownload = async () => {
+    try {
+      const res = await fetch(printedImageUrl);
+      const blob = await res.blob();
+      const fileName = `winter-photobooth-${frame.id}.png`;
+      const isTouchOrIos =
+        /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        window.matchMedia?.('(pointer: coarse)').matches;
+
+      if (isTouchOrIos && typeof File !== 'undefined' && navigator.canShare) {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: "kle's photobooth" });
+            return;
+          } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') return;
+          }
+        }
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    } catch {
+      const link = document.createElement('a');
+      link.href = printedImageUrl;
+      link.download = `winter-photobooth-${frame.id}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
   };
 
   const handleCopyImage = async () => {
@@ -115,7 +145,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
             Print Ready
           </h1>
           <p className="font-serif italic text-lg text-prussian mt-0.5">
-            Move cursor across the frame for 3D glossy polish
+            Move cursor or drag across the frame for 3D glossy polish
           </p>
         </div>
 
@@ -176,7 +206,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
 
           <button
             type="button"
-            onClick={handleDownload}
+            onClick={() => void handleDownload()}
             className="btn-solid min-w-[154px] px-7 py-2.5 text-[12.5px]"
           >
             Save image

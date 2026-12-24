@@ -59,7 +59,7 @@ export const PrinterSlotStage: React.FC<PrinterSlotStageProps> = ({
       <div className="relative flex flex-col items-center w-full max-w-[520px]">
         {/* Realistic Metallic Y2K Thermal Printer Unit */}
         <div
-          className="relative z-30 w-[336px] sm:w-[436px] select-none"
+          className="relative z-30 w-full max-w-[336px] sm:max-w-[436px] select-none"
           aria-hidden="true"
         >
           {/* Top anodized housing shell */}

@@ -95,9 +95,16 @@ function getCroppedSlotData(
   const cached = rawSlotCache.get(key);
   if (cached) return cached;
 
-  if (rawSlotCache.size > 24) {
+  if (rawSlotCache.size > 12) {
     const firstKey = rawSlotCache.keys().next().value;
-    if (firstKey) rawSlotCache.delete(firstKey);
+    if (firstKey) {
+      const evicted = rawSlotCache.get(firstKey);
+      if (evicted) {
+        evicted.canvas.width = 0;
+        evicted.canvas.height = 0;
+      }
+      rawSlotCache.delete(firstKey);
+    }
   }
 
   const off = document.createElement('canvas');
@@ -160,9 +167,16 @@ function getToneMappedSlotCanvas(
   const cached = toneSlotCache.get(key);
   if (cached) return cached;
 
-  if (toneSlotCache.size > 48) {
+  if (toneSlotCache.size > 18) {
     const firstKey = toneSlotCache.keys().next().value;
-    if (firstKey) toneSlotCache.delete(firstKey);
+    if (firstKey) {
+      const evicted = toneSlotCache.get(firstKey);
+      if (evicted) {
+        evicted.width = 0;
+        evicted.height = 0;
+      }
+      toneSlotCache.delete(firstKey);
+    }
   }
 
   const raw = getCroppedSlotData(slotId, photo, img, targetW, targetH);
