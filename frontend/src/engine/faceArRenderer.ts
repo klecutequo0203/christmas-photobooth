@@ -19,7 +19,6 @@ export const FACE_AR_FILTERS: FaceArFilterOption[] = [
   { id: 'none', label: 'Off', icon: '∅', swatch: 'linear-gradient(135deg, #e7edf5, #f9fbfe)' },
   { id: 'santa-hat', label: 'Santa', icon: '🎅', swatch: 'linear-gradient(135deg, #a61420, #e63946)' },
   { id: 'reindeer', label: 'Reindeer', icon: '🦌', swatch: 'linear-gradient(135deg, #5c3a21, #a86f42)' },
-  { id: 'rosy-blush', label: 'Blush', icon: '🌸', swatch: 'linear-gradient(135deg, #f49bb4, #ffd6e2)' },
   { id: 'y2k-sparkles', label: 'Y2K', icon: '✦', swatch: 'linear-gradient(135deg, #3b6fd8, #dbe9ff)' },
   { id: 'xmas-combo', label: 'Holiday', icon: '🎄', swatch: 'linear-gradient(135deg, #1b5e3d, #e03c31)' },
 ];

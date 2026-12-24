@@ -7,6 +7,12 @@ import { useCamera } from '../hooks/useCamera';
 import { useFaceAr } from '../hooks/useFaceAr';
 import { FACE_AR_FILTERS, FaceArFilterId } from '../engine/faceArRenderer';
 import {
+  BEAUTY_PRESETS,
+  BeautyLevels,
+  BeautyPresetId,
+  getBeautyPreset,
+} from '../engine/beautyMakeup';
+import {
   CAMERA_FX_PROFILES,
   CameraFxId,
   buildLiveVideoFilter,
@@ -92,6 +98,11 @@ export const CapturePage: React.FC<CapturePageProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [bluePreview, setBluePreview] = useState(false);
   const [cameraFx, setCameraFx] = useState<CameraFxId>('canon-slr');
+  const [beautyPreset, setBeautyPreset] = useState<BeautyPresetId>('sweet-blush');
+  const [beautyLevels, setBeautyLevels] = useState<BeautyLevels>(() => ({
+    ...getBeautyPreset('sweet-blush').levels,
+  }));
+  const [showBeautySliders, setShowBeautySliders] = useState(false);
   const [arFilter, setArFilter] = useState<FaceArFilterId>('none');
   const [exposureEv, setExposureEv] = useState<number>(0);
   const [autoRunning, setAutoRunning] = useState(false);
@@ -100,7 +111,14 @@ export const CapturePage: React.FC<CapturePageProps> = ({
     videoRef: camera.videoRef,
     active: mode === 'camera' && camera.isReady && !camera.error,
     filterId: arFilter,
+    beautyPreset,
+    beautyLevels,
   });
+
+  const handleSelectBeautyPreset = (id: BeautyPresetId) => {
+    setBeautyPreset(id);
+    setBeautyLevels({ ...getBeautyPreset(id).levels });
+  };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const singleFileRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -135,6 +153,8 @@ export const CapturePage: React.FC<CapturePageProps> = ({
         fxId: cameraFx,
         exposureEv,
         arFilter,
+        beautyPreset,
+        beautyLevels,
         arFaces: faceAr.getLatestFaces(),
       });
       if (!shot) return;
@@ -168,7 +188,7 @@ export const CapturePage: React.FC<CapturePageProps> = ({
       photosRef.current = sliced;
       onChangePhotos(sliced);
     },
-    [camera, cameraFx, exposureEv, arFilter, faceAr, onChangePhotos, retakeIndex, slotCount, soundEnabled]
+    [camera, cameraFx, exposureEv, arFilter, beautyPreset, beautyLevels, faceAr, onChangePhotos, retakeIndex, slotCount, soundEnabled]
   );
 
   const startCountdownShot = useCallback(() => {
@@ -395,15 +415,17 @@ export const CapturePage: React.FC<CapturePageProps> = ({
                   aria-hidden="true"
                 />
 
-                {/* AR Face Tracking Status Chip */}
-                {arFilter !== 'none' && camera.isReady && !camera.error && (
+                {/* Live Beauty & AR Face Tracking Status Chip */}
+                {(beautyPreset !== 'none' || arFilter !== 'none') && camera.isReady && !camera.error && (
                   <div className="pointer-events-none absolute top-2.5 left-2.5 bg-[#0d162a]/60 backdrop-blur-sm text-white/95 font-mono text-[8.5px] tracking-[0.1em] px-2 py-0.5 rounded-full z-10">
                     {faceAr.status === 'loading'
-                      ? 'LOADING AR...'
+                      ? 'LOADING BEAUTY...'
                       : faceAr.status === 'tracking'
-                      ? 'AR · FACE LOCKED'
+                      ? beautyPreset !== 'none'
+                        ? 'BEAUTY · ON'
+                        : 'AR · FACE LOCKED'
                       : faceAr.status === 'error'
-                      ? 'AR UNAVAILABLE'
+                      ? 'BEAUTY UNAVAILABLE'
                       : 'LOOK AT CAMERA'}
                   </div>
                 )}
@@ -534,10 +556,89 @@ export const CapturePage: React.FC<CapturePageProps> = ({
                 })}
               </div>
 
-              {/* Live AR Face-Tracking Filters */}
+              {/* 1-Tap Live Beauty & Makeup Filter (Clean Skin · Blush · Lip Tint) */}
+              <div className="space-y-2 border-t border-[#122e66]/10 pt-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="mono-label text-[9px] text-ink-muted whitespace-nowrap">
+                      Beauty Makeup
+                    </span>
+                    <span className="font-sans text-[10px] text-[#586886] truncate hidden sm:inline">
+                      {getBeautyPreset(beautyPreset).subtitle}
+                    </span>
+                  </div>
+                  {beautyPreset !== 'none' && (
+                    <button
+                      type="button"
+                      onClick={() => setShowBeautySliders((s) => !s)}
+                      className="font-mono text-[9px] text-prussian hover:underline shrink-0"
+                    >
+                      {showBeautySliders ? 'Hide' : 'Fine-tune'}
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex gap-2 overflow-x-auto max-w-full pb-1 thin-scroll -mx-1 px-1">
+                  {BEAUTY_PRESETS.map((bp) => {
+                    const active = beautyPreset === bp.id;
+                    return (
+                      <button
+                        key={bp.id}
+                        type="button"
+                        onClick={() => handleSelectBeautyPreset(bp.id)}
+                        className={`shrink-0 rounded-full px-2.5 py-1 flex items-center gap-1.5 border text-[10.5px] transition-all ${
+                          active
+                            ? 'border-[#d65b84] bg-[#fff2f6] text-[#9c2850] font-semibold shadow-sm'
+                            : 'border-[#122e66]/12 bg-white/80 text-[#3c4d6b] hover:border-[#d65b84]/45'
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full border border-white shadow-sm shrink-0"
+                          style={{ background: bp.swatch }}
+                        />
+                        <span className="whitespace-nowrap">{bp.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {beautyPreset !== 'none' && showBeautySliders && (
+                  <div className="space-y-1.5 pt-1 bg-white/55 rounded-xl px-3 py-2 border border-[#122e66]/8">
+                    <SmoothSlider
+                      label="Clean Skin"
+                      value={beautyLevels.smooth}
+                      min={0}
+                      max={100}
+                      defaultValue={getBeautyPreset(beautyPreset).levels.smooth}
+                      suffix="%"
+                      onChange={(v) => setBeautyLevels((prev) => ({ ...prev, smooth: v }))}
+                    />
+                    <SmoothSlider
+                      label="Blush"
+                      value={beautyLevels.blush}
+                      min={0}
+                      max={100}
+                      defaultValue={getBeautyPreset(beautyPreset).levels.blush}
+                      suffix="%"
+                      onChange={(v) => setBeautyLevels((prev) => ({ ...prev, blush: v }))}
+                    />
+                    <SmoothSlider
+                      label="Lip Tint"
+                      value={beautyLevels.lip}
+                      min={0}
+                      max={100}
+                      defaultValue={getBeautyPreset(beautyPreset).levels.lip}
+                      suffix="%"
+                      onChange={(v) => setBeautyLevels((prev) => ({ ...prev, lip: v }))}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Live AR Face-Tracking Christmas Props */}
               <div className="space-y-1.5 border-t border-[#122e66]/10 pt-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="mono-label text-[9px] text-ink-muted">AR Face Filter</span>
+                  <span className="mono-label text-[9px] text-ink-muted">AR Props</span>
                   <span className="font-mono text-[8.5px] text-ink-muted/80">live tracking</span>
                 </div>
                 <div className="flex gap-2 overflow-x-auto max-w-full pb-0.5 thin-scroll -mx-1 px-1">

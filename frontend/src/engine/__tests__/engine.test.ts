@@ -19,6 +19,20 @@ import {
 } from '../cameraFx';
 import { IG_FILTERS, applyIgFilterPixels } from '../igFilters';
 import { FACE_AR_FILTERS, extractFacePose } from '../faceArRenderer';
+import {
+  BEAUTY_PRESETS,
+  FACE_OVAL_INDICES,
+  INNER_LIP_INDICES,
+  LEFT_BROW_INDICES,
+  LEFT_EYE_INDICES,
+  OUTER_LIP_INDICES,
+  RIGHT_BROW_INDICES,
+  RIGHT_EYE_INDICES,
+  UPPER_LASH_LEFT,
+  UPPER_LASH_RIGHT,
+  getBeautyPreset,
+  scaleBeautyLevels,
+} from '../beautyMakeup';
 import { FALLBACK_FRAMES } from '../../api/fallbackCatalog';
 
 describe('palettes, LUT & 8 film presets', () => {
@@ -281,6 +295,46 @@ describe('Instagram photo filters & AR face pose', () => {
     expect(pose!.faceWidth).toBeCloseTo(256, 1);
     expect(pose!.faceHeight).toBeCloseTo(240, 1);
     expect(pose!.rollRad).toBeCloseTo(0, 4);
-    expect(FACE_AR_FILTERS.length).toBe(6);
+    expect(FACE_AR_FILTERS.length).toBe(5);
+  });
+});
+
+describe('Live beauty & no-makeup filter', () => {
+  it('exposes all 5 beauty presets including Clean Skin and Sweet Blush', () => {
+    expect(BEAUTY_PRESETS.map((p) => p.id)).toEqual([
+      'none',
+      'clean-skin',
+      'sweet-blush',
+      'winter-angel',
+      'peachy-glam',
+    ]);
+    expect(getBeautyPreset('sweet-blush').levels.blush).toBeGreaterThan(50);
+    expect(getBeautyPreset('clean-skin').levels.smooth).toBeGreaterThan(60);
+  });
+
+  it('scales beauty levels cleanly by intensity percentage', () => {
+    const scaled = scaleBeautyLevels({ smooth: 80, blush: 60, lip: 40, brighten: 50 }, 50);
+    expect(scaled).toEqual({ smooth: 40, blush: 30, lip: 20, brighten: 25 });
+  });
+
+  it('uses only valid MediaPipe 478 landmark indices across every contour', () => {
+    const groups = [
+      FACE_OVAL_INDICES,
+      LEFT_EYE_INDICES,
+      RIGHT_EYE_INDICES,
+      LEFT_BROW_INDICES,
+      RIGHT_BROW_INDICES,
+      OUTER_LIP_INDICES,
+      INNER_LIP_INDICES,
+      UPPER_LASH_LEFT,
+      UPPER_LASH_RIGHT,
+    ];
+    for (const g of groups) {
+      expect(g.length).toBeGreaterThan(0);
+      for (const idx of g) {
+        expect(idx).toBeGreaterThanOrEqual(0);
+        expect(idx).toBeLessThan(478);
+      }
+    }
   });
 });
