@@ -4,11 +4,6 @@ import {
   FaceLandmarkPoint,
   drawFaceArFilter,
 } from '../engine/faceArRenderer';
-import {
-  BeautyLevels,
-  BeautyPresetId,
-  drawBeautyMakeup,
-} from '../engine/beautyMakeup';
 import { Y2K_SPARKLE_STAR_URLS, preloadStickers } from '../engine/stickerPaths';
 
 export type FaceArStatus = 'idle' | 'loading' | 'tracking' | 'no-face' | 'error';
@@ -17,8 +12,6 @@ interface UseFaceArOptions {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   active: boolean;
   filterId: FaceArFilterId;
-  beautyPreset: BeautyPresetId;
-  beautyLevels: BeautyLevels;
 }
 
 const WASM_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
@@ -42,13 +35,7 @@ function smoothFaces(
   });
 }
 
-export function useFaceAr({
-  videoRef,
-  active,
-  filterId,
-  beautyPreset,
-  beautyLevels,
-}: UseFaceArOptions) {
+export function useFaceAr({ videoRef, active, filterId }: UseFaceArOptions) {
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<{
     detectForVideo: (
@@ -58,24 +45,7 @@ export function useFaceAr({
     close?: () => void;
   } | null>(null);
   const latestFacesRef = useRef<FaceLandmarkPoint[][]>([]);
-  const filterIdRef = useRef(filterId);
-  const beautyPresetRef = useRef(beautyPreset);
-  const beautyLevelsRef = useRef(beautyLevels);
   const [status, setStatus] = useState<FaceArStatus>('idle');
-
-  useEffect(() => {
-    filterIdRef.current = filterId;
-  }, [filterId]);
-
-  useEffect(() => {
-    beautyPresetRef.current = beautyPreset;
-  }, [beautyPreset]);
-
-  useEffect(() => {
-    beautyLevelsRef.current = beautyLevels;
-  }, [beautyLevels]);
-
-  const needsTracking = active && (filterId !== 'none' || beautyPreset !== 'none');
 
   const clearOverlay = useCallback(() => {
     const canvas = overlayCanvasRef.current;
@@ -94,7 +64,7 @@ export function useFaceAr({
   }, [filterId]);
 
   useEffect(() => {
-    if (!needsTracking) {
+    if (!active || filterId === 'none') {
       latestFacesRef.current = [];
       clearOverlay();
       setStatus('idle');
@@ -134,29 +104,7 @@ export function useFaceAr({
           if (ctx) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             if (smoothed.length > 0) {
-              if (beautyPresetRef.current !== 'none') {
-                drawBeautyMakeup(
-                  ctx,
-                  video,
-                  canvas.width,
-                  canvas.height,
-                  smoothed,
-                  beautyPresetRef.current,
-                  beautyLevelsRef.current,
-                  false
-                );
-              }
-              if (filterIdRef.current !== 'none') {
-                drawFaceArFilter(
-                  ctx,
-                  canvas.width,
-                  canvas.height,
-                  smoothed,
-                  filterIdRef.current,
-                  now,
-                  false
-                );
-              }
+              drawFaceArFilter(ctx, canvas.width, canvas.height, smoothed, filterId, now, false);
               setStatus('tracking');
             } else {
               setStatus('no-face');
@@ -212,7 +160,7 @@ export function useFaceAr({
       if (rafId) cancelAnimationFrame(rafId);
       clearOverlay();
     };
-  }, [needsTracking, videoRef, clearOverlay]);
+  }, [active, filterId, videoRef, clearOverlay]);
 
   useEffect(() => {
     return () => {

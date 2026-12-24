@@ -5,11 +5,6 @@ import {
   FaceLandmarkPoint,
   drawFaceArFilter,
 } from '../engine/faceArRenderer';
-import {
-  BeautyLevels,
-  BeautyPresetId,
-  drawBeautyMakeup,
-} from '../engine/beautyMakeup';
 
 export function useCamera(active: boolean) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -175,8 +170,6 @@ export function useCamera(active: boolean) {
       exposureEv?: number;
       arFilter?: FaceArFilterId;
       arFaces?: FaceLandmarkPoint[][];
-      beautyPreset?: BeautyPresetId;
-      beautyLevels?: BeautyLevels;
     }): string | null => {
       const video = videoRef.current;
       if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null;
@@ -205,24 +198,6 @@ export function useCamera(active: boolean) {
         options?.fxId ?? 'natural',
         options?.exposureEv ?? 0
       );
-
-      if (
-        options?.beautyPreset &&
-        options.beautyPreset !== 'none' &&
-        options.arFaces &&
-        options.arFaces.length > 0
-      ) {
-        drawBeautyMakeup(
-          ctx,
-          ctx.canvas,
-          canvas.width,
-          canvas.height,
-          options.arFaces,
-          options.beautyPreset,
-          options.beautyLevels,
-          mirrored
-        );
-      }
 
       if (
         options?.arFilter &&
